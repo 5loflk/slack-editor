@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slack Markup Preview</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      background: #f8f8fb;
+      color: #1d1c1d;
+    }
+
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    .header p {
+      margin: 0;
+      color: #616061;
+      line-height: 1.6;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid #e8e8ec;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid #ececf1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid #d8d8dd;
+      background: #fff;
+      color: #1d1c1d;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s ease;
+    }
+
+    button:hover {
+      background: #f4f4f7;
+    }
+
+    button.primary {
+      background: #4a154b;
+      border-color: #4a154b;
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #611f69;
+    }
+
+    .editor-wrap {
+      padding: 16px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 520px;
+      resize: vertical;
+      border: 1px solid #d8d8dd;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      line-height: 1.7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      outline: none;
+      background: #fcfcfe;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: #4a154b;
+      box-shadow: 0 0 0 3px rgba(74, 21, 75, 0.12);
+    }
+
+    .preview-area {
+      padding: 16px;
+      min-height: 552px;
+      background: #ffffff;
+    }
+
+    .slack-shell {
+      background: #ffffff;
+      border: 1px solid #ececf1;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .slack-topbar {
+      background: #4a154b;
+      color: #fff;
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .slack-message {
+      display: flex;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #611f69;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .message-body {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .meta {
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta .name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .meta .time {
+      color: #616061;
+      font-size: 12px;
+    }
+
+    .message-content {
+      font-size: 15px;
+      line-height: 1.75;
+      word-break: break-word;
+    }
+
+    .message-content p {
+      margin: 0;
+    }
+
+    .message-content .spacer {
+      height: 10px;
+    }
+
+    .message-content blockquote {
+      margin: 6px 0;
+      padding-left: 12px;
+      border-left: 4px solid #cfcfd6;
+      color: #4a4a4f;
+    }
+
+    .message-content code.inline-code {
+      background: #f2f2f5;
+      border: 1px solid #e2e2e8;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.92em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .message-content pre.code-block {
+      margin: 8px 0;
+      padding: 14px;
+      background: #1e1f22;
+      color: #f5f7fa;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .message-content pre.code-block code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .message-content a {
+      color: #1264a3;
+      text-decoration: none;
+    }
+
+    .message-content a:hover {
+      text-decoration: underline;
+    }
+
+    .insert-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 16px 16px;
+    }
+
+    .link-box,
+    .emoji-box {
+      border: 1px solid #ececf1;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fcfcfe;
+    }
+
+    .link-box h3,
+    .emoji-box h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #d8d8dd;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+      margin-bottom: 8px;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      color: #616061;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .status {
+      font-size: 13px;
+      color: #2b8a3e;
+      font-weight: 700;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      textarea,
+      .preview-area {
+        min-height: 360px;
+      }
+
+      .insert-tools {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Slack Markup Preview</h1>
+      <p>
+        Slack風の見た目でプレビューしつつ、入力内容はそのまま Slack 用マークアップとしてコピーできます。
+      </p>
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">エディタ</div>
+          <div class="toolbar">
+            <button type="button" data-wrap="*" title="太字">太字</button>
+            <button type="button" data-wrap="_" title="斜体">斜体</button>
+            <button type="button" data-wrap="~" title="打ち消し">打消</button>
+            <button type="button" data-wrap="`" title="インラインコード">コード</button>
+            <button type="button" id="quoteBtn" title="引用">引用</button>
+            <button type="button" id="codeBlockBtn" title="コードブロック">```</button>
+            <button type="button" id="clearBtn" title="初期化">初期化</button>
+            <button type="button" class="primary" id="copyBtn">コピー</button>
+          </div>
+        </div>
+
+        <div class="editor-wrap">
+          <textarea id="editor">*お知らせ*
+本日の作業は _16:00_ からです。
+
+> 遅れる場合はこのスレッドに返信してください。
+
+手順:
+1. リポジトリを取得
+2. `npm install`
+3. `npm run dev`
+
+詳しくは <https://example.com|こちら> を確認してください。</textarea>
+        </div>
+
+        <div class="insert-tools">
+          <div class="link-box">
+            <h3>リンク挿入</h3>
+            <input id="linkUrl" type="text" value="https://example.com" placeholder="URL" />
+            <input id="linkLabel" type="text" value="表示文字列" placeholder="表示文字列" />
+            <div class="row">
+              <button type="button" id="insertLinkBtn">リンクを挿入</button>
+            </div>
+          </div>
+
+          <div class="emoji-box">
+            <h3>よく使う挿入</h3>
+            <div class="row">
+              <button type="button" data-insert=":white_check_mark:">:white_check_mark:</button>
+              <button type="button" data-insert=":warning:">:warning:</button>
+              <button type="button" data-insert=":memo:">:memo:</button>
+              <button type="button" data-insert="<!here>">@here</button>
+              <button type="button" data-insert="<!channel>">@channel</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Slack風プレビュー</div>
+          <div class="status" id="copyStatus"></div>
+        </div>
+
+        <div class="preview-area">
+          <div class="slack-shell">
+            <div class="slack-topbar"># general</div>
+            <div class="slack-message">
+              <div class="avatar">G</div>
+              <div class="message-body">
+                <div class="meta">
+                  <span class="name">g</span>
+                  <span class="time">今日 16:00</span>
+                </div>
+                <div class="message-content" id="preview"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer-note">
+            対応例: 太字、斜体、打ち消し、引用、インラインコード、コードブロック、URL、&lt;URL|表示名&gt; 形式のリンク
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const editor = document.getElementById("editor");
+    const preview = document.getElementById("preview");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const quoteBtn = document.getElementById("quoteBtn");
+    const codeBlockBtn = document.getElementById("codeBlockBtn");
+    const copyStatus = document.getElementById("copyStatus");
+    const insertLinkBtn = document.getElementById("insertLinkBtn");
+    const linkUrl = document.getElementById("linkUrl");
+    const linkLabel = document.getElementById("linkLabel");
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderInline(text) {
+      let s = escapeHtml(text);
+
+      s = s.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+      s = s.replace(/\\*(?!\\s)([^*]+?)(?<!\\s)\\*/g, "<strong>$1</strong>");
+      s = s.replace(/_(?!\\s)([^_]+?)(?<!\\s)_/g, "<em>$1</em>");
+      s = s.replace(/~(?!\\s)([^~]+?)(?<!\\s)~/g, '<span style="text-decoration: line-through;">$1</span>');
+
+      s = s.replace(/&lt;(https?:\\/\\/[^|&]+)\\|([^&]+)&gt;/g, '<a href="$1" target="_blank" rel="noreferrer">$2</a>');
+      s = s.replace(/&lt;(https?:\\/\\/[^&]+)&gt;/g, '<a href="$1" target="_blank" rel="noreferrer">$1</a>');
+
+      s = s.replace(/(^|\\s)(https?:\\/\\/[^\\s<]+)/g, '$1<a href="$2" target="_blank" rel="noreferrer">$2</a>');
+
+      return s;
+    }
+
+    function parseMrkdwn(input) {
+      const lines = input.replace(/\\r\\n/g, "\\n").split("\\n");
+      const parts = [];
+      let inCodeBlock = false;
+      let codeBuffer = [];
+      let quoteBuffer = [];
+
+      function flushQuotes() {
+        if (!quoteBuffer.length) return;
+        parts.push(
+          '<blockquote>' +
+            quoteBuffer.map(line => renderInline(line)).join("<br>") +
+          "</blockquote>"
+        );
+        quoteBuffer = [];
+      }
+
+      function flushCode() {
+        parts.push(
+          '<pre class="code-block"><code>' +
+            escapeHtml(codeBuffer.join("\\n")) +
+          "</code></pre>"
+        );
+        codeBuffer = [];
+      }
+
+      for (const line of lines) {
+        if (line.trim().startsWith("```")) {
+          flushQuotes();
+          if (!inCodeBlock) {
+            inCodeBlock = true;
+          } else {
+            flushCode();
+            inCodeBlock = false;
+          }
+          continue;
+        }
+
+        if (inCodeBlock) {
+          codeBuffer.push(line);
+          continue;
+        }
+
+        if (line.startsWith(">")) {
+          quoteBuffer.push(line.replace(/^>\\s?/, ""));
+          continue;
+        } else {
+          flushQuotes();
+        }
+
+        if (line.trim() === "") {
+          parts.push('<div class="spacer"></div>');
+          continue;
+        }
+
+        parts.push("<p>" + renderInline(line) + "</p>");
+      }
+
+      flushQuotes();
+      if (inCodeBlock) {
+        flushCode();
+      }
+
+      return parts.join("");
+    }
+
+    function updatePreview() {
+      preview.innerHTML = parseMrkdwn(editor.value);
+    }
+
+    function setStatus(text) {
+      copyStatus.textContent = text;
+      if (text) {
+        setTimeout(() => {
+          if (copyStatus.textContent === text) {
+            copyStatus.textContent = "";
+          }
+        }, 1800);
+      }
+    }
+
+    function replaceSelection(newText, selectInserted = false) {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const before = editor.value.slice(0, start);
+      const selected = editor.value.slice(start, end);
+      const after = editor.value.slice(end);
+
+      editor.value = before + newText + after;
+      editor.focus();
+
+      if (selectInserted) {
+        editor.selectionStart = start;
+        editor.selectionEnd = start + newText.length;
+      } else {
+        const cursor = start + newText.length;
+        editor.selectionStart = cursor;
+        editor.selectionEnd = cursor;
+      }
+
+      updatePreview();
+    }
+
+    function wrapSelection(mark) {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const selected = editor.value.slice(start, end) || "text";
+      const wrapped = mark + selected + mark;
+      const before = editor.value.slice(0, start);
+      const after = editor.value.slice(end);
+
+      editor.value = before + wrapped + after;
+      editor.focus();
+      editor.selectionStart = start + mark.length;
+      editor.selectionEnd = start + mark.length + selected.length;
+      updatePreview();
+    }
+
+    function quoteSelection() {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const selected = editor.value.slice(start, end) || "quoted text";
+      const quoted = selected
+        .split("\\n")
+        .map(line => "> " + line)
+        .join("\\n");
+      replaceSelection(quoted, true);
+    }
+
+    function codeBlockSelection() {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const selected = editor.value.slice(start, end) || "code";
+      const block = "```\\n" + selected + "\\n```";
+      replaceSelection(block, true);
+    }
+
+    function insertText(text) {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const before = editor.value.slice(0, start);
+      const after = editor.value.slice(end);
+      editor.value = before + text + after;
+      editor.focus();
+      const cursor = start + text.length;
+      editor.selectionStart = cursor;
+      editor.selectionEnd = cursor;
+      updatePreview();
+    }
+
+    document.querySelectorAll("[data-wrap]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        wrapSelection(btn.dataset.wrap);
+      });
+    });
+
+    document.querySelectorAll("[data-insert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        insertText(btn.dataset.insert);
+      });
+    });
+
+    quoteBtn.addEventListener("click", quoteSelection);
+    codeBlockBtn.addEventListener("click", codeBlockSelection);
+
+    insertLinkBtn.addEventListener("click", () => {
+      const url = linkUrl.value.trim();
+      const label = linkLabel.value.trim();
+
+      if (!url) return;
+
+      const slackLink = label ? `<${url}|${label}>` : `<${url}>`;
+      insertText(slackLink);
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(editor.value);
+        setStatus("コピーしました");
+      } catch (e) {
+        setStatus("コピーに失敗しました");
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      editor.value = "";
+      updatePreview();
+      editor.focus();
+    });
+
+    editor.addEventListener("input", updatePreview);
+
+    updatePreview();
+  </script>
+</body>
+</html>
